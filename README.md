@@ -34,8 +34,8 @@ The bank could get better results by focusing calls in months that historically 
 
 ## Tools used
 
-Python, Pandas, Matplotlib, Seaborn, Scikit-learn, XGBoost, imbalanced-learn
+Python, Pandas, Matplotlib, Seaborn, Scikit-learn, XGBoost, imbalanced-learn.
 
 ## Files
 
-- `Portuges_Bank.ipynb` - full notebook with EDA, feature engineering, modeling, and conclusion
+- `Portuges_Bank.ipynb` - full notebook with EDA, feature engineering, modeling, and conclusion.
