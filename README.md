@@ -1,74 +1,90 @@
-# House Price Prediction
+# Portuguese Bank Marketing - Term Deposit Prediction
 
-- This project predicts the sale price of a house using size, quality, and location features from the Ames Housing dataset. It was done as part of my data science internship project (PRCP-1020).
+- This project predicts whether a client will subscribe to a term deposit, based on data from a Portuguese bank's telemarketing campaign. It was done as part of my data science internship project (PRCP-1000).
 
 ## Problem Statement
 
-- People usually price houses based on guesswork, which often leads to overpricing, underpricing, or confusion about the real value. The goal here is to build a model that predicts a fair sale price, find out which features actually drive that price, and help buyers spot good-value homes within their budget.
+- The bank calls clients to convince them to open a term deposit, but most of these calls end with a "no". The goal here is to build a model that can predict, before the call happens, whether a client is likely to say yes, find out which factors drive that decision, and suggest how the marketing team can improve their campaigns.
 
 ## Dataset
 
-- The dataset has 1,460 houses and 79 features, with `SalePrice` as the target. The features cover things like lot size, room counts, garage and basement details, build quality, and neighborhood. Two outliers (very large homes sold at unusually low prices) were removed, leaving 1,458 rows for modeling.
-- Source: Ames Housing dataset (`data.csv`, add your download link here).
+- The dataset has 41,188 clients and 20 input features, with `y` (subscribed or not) as the target. The clients were contacted between May 2008 and November 2010. The features cover client details (age, job, education), call details (month, day, contact type), previous campaign results, and some economic indicators like the Euribor rate and number of employees.
+- After removing 12 duplicate rows, 41,176 rows were left for modeling.
+- Source: [UCI Bank Marketing dataset](https://archive.ics.uci.edu/dataset/222/bank+marketing) (`bank-additional-full.csv`).
 
 ## What I did
 
-- Removed 2 known outliers (very large homes with unusually low prices) before doing anything else.
-- Handled missing values carefully. (columns like `PoolQC` and `FireplaceQu` are not really missing, the house just doesn't have that feature, so they were filled with `'None'` instead of the most common value)
-- Did EDA to understand which features relate to price. (`OverallQual`, `GrLivArea`, and `Neighborhood` stood out early)
-- Noticed that `SalePrice` was right-skewed, so I log-transformed it before training. On the same train-test split, this raised Linear Regression's R² from 0.34 to 0.91.
-- One-hot encoded the categorical columns, which took the feature count from 79 to 259.
-- Trained and compared 4 models: Linear Regression, Random Forest, Gradient Boosting, and XGBoost. (Ridge and Lasso were also tested as a check on Linear Regression)
-- Tuned Random Forest and Gradient Boosting using RandomizedSearchCV.
-- Compared train and test R² for the tree-based models to check for overfitting.
-- Looked at feature importance from the final model to see what drives price.
-- Saved the final model with joblib so it can be reused without retraining.
+- Removed the duplicate rows and checked for missing values. (`isnull()` showed zero, but the dataset uses the word "unknown" instead of blank cells, and `default` had about 21% unknowns, so I kept "unknown" as its own category)
+- Did EDA to understand which features relate to the target. (`poutcome`, `month`, and `contact` stood out early)
+- Dropped the `duration` column because it causes data leakage. (the call length is only known after the call is over)
+- Created a new feature `was_contacted_before` from `pdays`, because about 96% of it was just the placeholder value 999, then dropped `pdays`.
+- One-hot encoded the categorical columns, which took the feature count from 19 to 52.
+- Split the data 80/20 with stratify, then scaled it with StandardScaler.
+- Used SMOTE on the training data only, because only about 11% of clients said yes. This was done after scaling, and the test set was left untouched.
+- Trained and compared 4 models: Logistic Regression, Random Forest, XGBoost, and Gradient Boosting.
+- Tuned Gradient Boosting using RandomizedSearchCV and checked it on the real test data. (it did not improve F1, interestingly)
+- Looked at feature importance from the final model to see what drives a subscription.
+- Saved the final model, the scaler, and the column list with joblib.
 
 ## Results
 
-| Model | MAE | R² |
-|---|---|---|
-| **Gradient Boosting (Tuned)** | **14,979** | **0.9220** |
-| Gradient Boosting (Baseline) | 15,514 | 0.9171 |
-| Linear Regression | 15,549 | 0.9131 |
-| Random Forest (Tuned) | 16,471 | 0.8981 |
-| Random Forest (Baseline) | 16,601 | 0.8945 |
-| XGBoost | 17,742 | 0.8849 |
+- Since the target is imbalanced, accuracy alone is misleading, so these scores are for the "yes" class on the test set.
 
-- Gradient Boosting (Tuned) was picked as the final model because it had the best R², and its train-test R² gap was small (0.0555), so it generalizes well. Lasso Regression came very close and actually had the lowest MAE overall (14,668), but I chose by R². XGBoost overfit the most, with a near-perfect train R² (0.9998) but the lowest test R².
+| Model | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|
+| **Gradient Boosting (Baseline)** | **0.509** | **0.439** | **0.471** | **0.801** |
+| Logistic Regression | 0.347 | 0.661 | 0.455 | 0.798 |
+| Gradient Boosting (Tuned) | 0.590 | 0.352 | 0.440 | 0.808 |
+| XGBoost | 0.587 | 0.323 | 0.417 | 0.793 |
+| Random Forest | 0.497 | 0.352 | 0.412 | 0.777 |
 
-- The most useful features turned out to be `OverallQual`, `GrLivArea`, `YearBuilt`, `GarageArea`, and `TotalBsmtSF`.
+- Gradient Boosting (Baseline) was picked as the final model because it had the best balance between precision and recall, so it has the highest F1. Logistic Regression caught the most real subscribers (recall 0.66) but had many false alarms, and XGBoost had good precision but missed a lot of actual subscribers.
+- The tuned model looked great during cross-validation (F1 0.905), but that score was measured on SMOTE-balanced data. On the real test set its F1 dropped from 0.471 to 0.440, even though its ROC-AUC went slightly up (0.808). So I kept the baseline model.
+- The most useful features turned out to be `nr.employed` (number of employees, an economic indicator), `campaign` (number of contacts), and `housing_yes`. `euribor3m` ranked low even though it correlates with the target, most likely because it is highly correlated with `nr.employed`.
 
-![Actual vs Predicted](images/actual_vs_predicted.png)
+![Model Comparison](images/model_comparison.png)
 ![Feature Importance](images/feature_importance.png)
+
+### Does `duration` really leak?
+
+- To check this, I trained the same Gradient Boosting model on the same train and test split, once with `duration` and once without it.
+
+| Version | ROC-AUC |
+|---|---|
+| With `duration` | 0.945 |
+| Without `duration` | 0.801 |
+
+- The gap is 0.145. The score with `duration` looks great, but it can't be used in real life because the call length is not known before the call. So the column was removed.
 
 ## Business takeaway
 
-- The model is most reliable for homes under \$250,000, so that is where its estimates can be trusted the most. For homes above \$300,000 the predictions get less accurate, so those should be treated with more caution. A simple "value score" (quality divided by price) also helps buyers find high-quality homes at a lower cost, mostly in areas like `IDOTRR` and `Edwards`.
+- The bank can get better results by focusing calls on months that convert better (like September, October, and December instead of May, which had the most calls but the lowest yes rate), using cellular contact instead of telephone, and prioritizing clients whose previous campaign was a success, since they said yes about 65% of the time. Calling the same client again and again also did not help, so repeated contacts should be reduced.
 
 ## Using the saved model
 
 ```python
 import joblib
-import numpy as np
 
-model = joblib.load('house_price_model.pkl')
+model = joblib.load('Portuges_Bank_Telemarketing.pkl')
+scaler = joblib.load('scaler.pkl')
 columns = joblib.load('model_columns.pkl')
 
-# new_data must have the same columns as `columns`, in the same order
-predicted_price = np.expm1(model.predict(new_data[columns]))
+# new_data must be cleaned and encoded the same way as in the notebook
+prediction = model.predict(scaler.transform(new_data[columns]))
 ```
 
-- The model was trained on log-transformed prices, so `np.expm1()` is needed to get the actual price.
+- The result is 1 for "will subscribe" and 0 for "will not subscribe".
+- New data needs the same steps as the notebook before it goes into the model: create `was_contacted_before`, drop `duration` and `pdays`, and one-hot encode with `drop_first=True`.
 
 ## Tools used
 
-- Python, Pandas, NumPy, Matplotlib, Seaborn, Scikit-learn, XGBoost, joblib.
+- Python, Pandas, Matplotlib, Seaborn, Scikit-learn, XGBoost, imbalanced-learn, joblib.
 
 ## Files
 
-- `House_Price_Prediction.ipynb` - full notebook with EDA, preprocessing, modeling, tuning, and conclusion.
-- `house_price_model.pkl` - saved final model (tuned Gradient Boosting).
-- `model_columns.pkl` - saved feature column order, needed to match new data to the model.
-- `data.csv` - dataset (or see the source link above).
+- `Portuges_Bank.ipynb` - full notebook with EDA, preprocessing, modeling, tuning, leakage test, and conclusion.
+- `Portuges_Bank_Telemarketing.pkl` - saved final model (baseline Gradient Boosting).
+- `scaler.pkl` - saved scaler, needed before the model.
+- `model_columns.pkl` - saved list of the 52 columns the model expects.
+- `bank-additional-full.csv` - dataset (or see the source link above).
 - `images/` - charts used in this README.
