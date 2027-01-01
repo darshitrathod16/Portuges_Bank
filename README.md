@@ -1,16 +1,16 @@
 # Portuguese Bank Marketing - Term Deposit Prediction
 
-- This project predicts whether a client will subscribe to a term deposit, based on data from a Portuguese bank's telemarketing campaign. It was done as part of my data science internship project (PRCP-1000).
+This project predicts whether a client will subscribe to a term deposit, based on data from a Portuguese bank's telemarketing campaign. It was done as part of my data science internship project (PRCP-1000).
 
 ## Problem Statement
 
-- The bank calls clients to convince them to open a term deposit, but most of these calls end with a "no". The goal here is to build a model that can predict, before the call happens, whether a client is likely to say yes, find out which factors drive that decision, and suggest how the marketing team can improve their campaigns.
+The bank calls clients to convince them to open a term deposit, but most of these calls end with a "no". The goal here is to build a model that can predict, before the call happens, whether a client is likely to say yes, find out which factors drive that decision, and suggest how the marketing team can improve their campaigns.
 
 ## Dataset
 
-- The dataset has 41,188 clients and 20 input features, with `y` (subscribed or not) as the target. The clients were contacted between May 2008 and November 2010. The features cover client details (age, job, education), call details (month, day, contact type), previous campaign results, and some economic indicators like the Euribor rate and number of employees.
-- After removing 12 duplicate rows, 41,176 rows were left for modeling.
-- Source: [UCI Bank Marketing dataset](https://archive.ics.uci.edu/dataset/222/bank+marketing) (`bank-additional-full.csv`).
+The dataset has 41,188 clients and 20 input features, with `y` (subscribed or not) as the target. The clients were contacted between May 2008 and November 2010. The features cover client details (age, job, education), call details (month, day, contact type), previous campaign results, and some economic indicators like the Euribor rate and number of employees.
+After removing 12 duplicate rows, 41,176 rows were left for modeling.
+Source: [UCI Bank Marketing dataset](https://archive.ics.uci.edu/dataset/222/bank+marketing) (`bank-additional-full.csv`).
 
 ## What I did
 
@@ -28,7 +28,7 @@
 
 ## Results
 
-- Since the target is imbalanced, accuracy alone is misleading, so these scores are for the "yes" class on the test set.
+Since the target is imbalanced, accuracy alone is misleading, so these scores are for the "yes" class on the test set.
 
 | Model | Precision | Recall | F1 | ROC-AUC |
 |---|---|---|---|---|
@@ -38,27 +38,27 @@
 | XGBoost | 0.587 | 0.323 | 0.417 | 0.793 |
 | Random Forest | 0.497 | 0.352 | 0.412 | 0.777 |
 
-- Gradient Boosting (Baseline) was picked as the final model because it had the best balance between precision and recall, so it has the highest F1. Logistic Regression caught the most real subscribers (recall 0.66) but had many false alarms, and XGBoost had good precision but missed a lot of actual subscribers.
-- The tuned model looked great during cross-validation (F1 0.905), but that score was measured on SMOTE-balanced data. On the real test set its F1 dropped from 0.471 to 0.440, even though its ROC-AUC went slightly up (0.808). So I kept the baseline model.
-- The most useful features turned out to be `nr.employed` (number of employees, an economic indicator), `campaign` (number of contacts), and `housing_yes`. `euribor3m` ranked low even though it correlates with the target, most likely because it is highly correlated with `nr.employed`.
+Gradient Boosting (Baseline) was picked as the final model because it had the best balance between precision and recall, so it has the highest F1. Logistic Regression caught the most real subscribers (recall 0.66) but had many false alarms, and XGBoost had good precision but missed a lot of actual subscribers.
+The tuned model looked great during cross-validation (F1 0.905), but that score was measured on SMOTE-balanced data. On the real test set its F1 dropped from 0.471 to 0.440, even though its ROC-AUC went slightly up (0.808). So I kept the baseline model.
+The most useful features turned out to be `nr.employed` (number of employees, an economic indicator), `campaign` (number of contacts), and `housing_yes`. `euribor3m` ranked low even though it correlates with the target, most likely because it is highly correlated with `nr.employed`.
 
 ![Model Comparison](images/model_comparison.png)
 ![Feature Importance](images/feature_importance.png)
 
 ### Does `duration` really leak?
 
-- To check this, I trained the same Gradient Boosting model on the same train and test split, once with `duration` and once without it.
+To check this, I trained the same Gradient Boosting model on the same train and test split, once with `duration` and once without it.
 
 | Version | ROC-AUC |
 |---|---|
 | With `duration` | 0.945 |
 | Without `duration` | 0.801 |
 
-- The gap is 0.145. The score with `duration` looks great, but it can't be used in real life because the call length is not known before the call. So the column was removed.
+The gap is 0.145. The score with `duration` looks great, but it can't be used in real life because the call length is not known before the call. So the column was removed.
 
 ## Business takeaway
 
-- The bank can get better results by focusing calls on months that convert better (like September, October, and December instead of May, which had the most calls but the lowest yes rate), using cellular contact instead of telephone, and prioritizing clients whose previous campaign was a success, since they said yes about 65% of the time. Calling the same client again and again also did not help, so repeated contacts should be reduced.
+The bank can get better results by focusing calls on months that convert better (like September, October, and December instead of May, which had the most calls but the lowest yes rate), using cellular contact instead of telephone, and prioritizing clients whose previous campaign was a success, since they said yes about 65% of the time. Calling the same client again and again also did not help, so repeated contacts should be reduced.
 
 ## Using the saved model
 
@@ -73,12 +73,12 @@ columns = joblib.load('model_columns.pkl')
 prediction = model.predict(scaler.transform(new_data[columns]))
 ```
 
-- The result is 1 for "will subscribe" and 0 for "will not subscribe".
-- New data needs the same steps as the notebook before it goes into the model: create `was_contacted_before`, drop `duration` and `pdays`, and one-hot encode with `drop_first=True`.
+The result is 1 for "will subscribe" and 0 for "will not subscribe".
+New data needs the same steps as the notebook before it goes into the model: create `was_contacted_before`, drop `duration` and `pdays`, and one-hot encode with `drop_first=True`.
 
 ## Tools used
 
-- Python, Pandas, Matplotlib, Seaborn, Scikit-learn, XGBoost, imbalanced-learn, joblib.
+Python, Pandas, Matplotlib, Seaborn, Scikit-learn, XGBoost, imbalanced-learn, joblib.
 
 ## Files
 
